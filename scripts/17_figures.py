@@ -27,6 +27,20 @@ The figures:
    that row rather than of thermophilic composition.
 3. Measured gain against threshold for the three trained configurations. This
    is the plateau result of sections 5.2b and 5.2c in one panel.
+4. The granularity series on all three corpora: reachable bound against
+   measured test gain at k = 2, 4, 6, 9, with a rank correlation and an exact
+   p per corpus. Carries sections 5.2e, 5.2f and 5.2g, and the point of the
+   panel is that two corpora lie on a line and the third does not.
+5. Every run on the uncapped corpus, split by whether its top class contains
+   the 37 degrees C pile. Carries sections 5.2h, 5.2i and 6.2. The grouping is
+   each run's own top edge, not a fitted quantity, and the two groups separate
+   on the vertical axis while overlapping on the horizontal one -- which is
+   the claim that the cut dominates the class count and the bound sees
+   neither.
+
+Figures 4 and 5 read each run's bound from the "corpus ceiling" line of its
+own Gate 2 report rather than from a table in this file, for the reason in the
+second paragraph above.
 """
 
 from __future__ import annotations
@@ -81,6 +95,36 @@ RUNS = {
         45: (BATCH2, "unc_t45"), 60: (BATCH2, "unc_t60"),
     },
 }
+# The granularity series of sections 5.2e, 5.2f and 5.2g: one series per
+# corpus, each partitioned to maximise the smallest class's share of residues
+# (scripts/18_label_envelope.py). Bounds are read per run from its own report.
+GRAN = {
+    "primary": (RESULTS / "granularity_20261103" / "runs", "gran"),
+    "external": (RESULTS / "granularity_20261109" / "runs", "gbal"),
+    "uncapped": (RESULTS / "granularity_20261110" / "runs", "gext"),
+}
+GRAN_K = (2, 4, 6, 9)
+
+# Every run on the uncapped corpus, for figure 5. `top` is the run's own top
+# edge in degrees C, from the --bin-edges it was launched with (recorded in
+# each batch's runs.txt). A top edge at or below 37 leaves the corpus's modal
+# temperature inside the top class; above 37 removes it. That is the grouping,
+# and it is a property of the run's definition rather than of its result.
+UNCAPPED_RUNS = {
+    "gext_k2": (RESULTS / "granularity_20261110" / "runs", 2, 35),
+    "gext_k4": (RESULTS / "granularity_20261110" / "runs", 4, 37),
+    "gext_k6": (RESULTS / "granularity_20261110" / "runs", 6, 37),
+    "gext_k9": (RESULTS / "granularity_20261110" / "runs", 9, 38),
+    "gplc_nest": (RESULTS / "placement_20261114" / "runs", 7, 38),
+    "gplc_match": (RESULTS / "placement_20261114" / "runs", 4, 38),
+    "gmod_e38": (RESULTS / "topedge_20261114" / "runs", 6, 38),
+    "gmod_e45": (RESULTS / "topedge_20261114" / "runs", 6, 45),
+}
+# The modal temperature of the uncapped corpus, and its share of residues
+# against the share above it (scripts/18_label_envelope.py, residue basis).
+# Annotation only: nothing is plotted from these.
+MODE_C, MODE_SHARE, ABOVE_SHARE = 37, 27.24, 9.93
+
 # The four-class granularity variant. Its bound is the primary corpus's
 # four-class row, which is not comparable to a threshold's (section 6.2), so it
 # appears once, marked, in the left panel only.
@@ -150,6 +194,7 @@ _SWEEP_ROW = re.compile(
 _GRANULARITY_ROW = re.compile(
     r"^\s*(\d+)\s+[\d,\s]+\s+\+?([\d.]+)%\s+\+?([\d.]+)%")
 _GAIN = re.compile(r"relative gain:\s*\+?(-?[\d.]+)%")
+_CEILING = re.compile(r"corpus ceiling\s+\+?([\d.]+)%")
 _Z = re.compile(r"z vs shuffle spread\s+([\d.]+)")
 
 
@@ -195,6 +240,20 @@ def read_run(directory: Path, name: str) -> dict[str, tuple[float, float]]:
     return out
 
 
+def read_bound(directory: Path, name: str) -> float:
+    """The run's own reachable bound, from the report it was scored against.
+
+    Taken from the Gate 2 report's "corpus ceiling" line, which 11_train.py
+    writes from the --ceiling-gain it was launched with, so the figure and the
+    gate cannot disagree about what the run was measured against.
+    """
+    path = directory / f"{name}_gate2.txt"
+    m = _CEILING.search(path.read_text())
+    if not m:
+        raise SystemExit(f"no corpus ceiling line in {path}")
+    return float(m.group(1))
+
+
 def load() -> dict:
     sweeps = {k: read_sweep(p) for k, p in SWEEPS.items()}
     gains = {
@@ -210,6 +269,17 @@ def load() -> dict:
         "bounds": bounds,
         "gains": gains,
         "c4": (c4_bound, read_run(*C4_RUN)),
+        "gran": {
+            cfg: {
+                k: (read_bound(d, f"{stem}_k{k}"), read_run(d, f"{stem}_k{k}"))
+                for k in GRAN_K
+            }
+            for cfg, (d, stem) in GRAN.items()
+        },
+        "uncapped_runs": {
+            name: (k, top, read_bound(d, name), read_run(d, name))
+            for name, (d, k, top) in UNCAPPED_RUNS.items()
+        },
     }
 
 
@@ -364,6 +434,87 @@ def figure3(data: dict, outdir: Path, ext: str) -> Path:
     return path
 
 
+def figure4(data: dict, outdir: Path, ext: str) -> Path:
+    """Granularity: reachable bound against measured test gain, three corpora."""
+    fig, ax = plt.subplots(figsize=(4.6, 3.3))
+    for cfg in ("primary", "external", "uncapped"):
+        series = data["gran"][cfg]
+        ks = sorted(series)
+        xs = [series[k][0] for k in ks]
+        ys = [series[k][1]["test"][0] for k in ks]
+        errs = [series[k][1]["test"][1] for k in ks]
+        rho, p = exact_p(xs, ys)
+        ax.errorbar(xs, ys, yerr=errs, marker=MARKERS[cfg], ms=4.2, lw=1.0,
+                    ls="-", elinewidth=0.7, capsize=1.6, color=COLOURS[cfg],
+                    label=f"{LABELS[cfg]}  (rho {rho:+.3f}, p = {p:.3f})",
+                    zorder=3)
+        for k, x, y in zip(ks, xs, ys, strict=True):
+            ax.annotate(f"k={k}", (x, y), textcoords="offset points",
+                        xytext=(4, -7), fontsize=6.2, color=COLOURS[cfg])
+    ax.set_xlabel("reachable bound at this granularity (%)")
+    ax.set_ylabel("measured conditioning gain, test (%)")
+    # Above the axes: the points run diagonally corner to corner and leave no
+    # interior room for three entries this long.
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.01), borderaxespad=0.0)
+    ax.set_ylim(0, max(ax.get_ylim()[1], 0.75))
+    path = outdir / f"figure4_granularity.{ext}"
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def figure5(data: dict, outdir: Path, ext: str) -> Path:
+    """Every uncapped-corpus run, split by whether its top class holds the mode."""
+    fig, ax = plt.subplots(figsize=(4.6, 3.3))
+    runs = data["uncapped_runs"]
+    # gmod_e38 and gmod_e45 sit 0.0016 pp apart on x and 0.003 pp apart on y,
+    # which is the point of that pair and also puts their labels on top of
+    # each other. Offsets alternate for any pair that close.
+    placed: list[tuple[float, float]] = []
+
+    def offset(x: float, y: float) -> tuple[float, float]:
+        near = sum(1 for px, py in placed
+                   if abs(px - x) < 0.004 and abs(py - y) < 0.006)
+        placed.append((x, y))
+        return (4.5, -2.5) if near == 0 else (4.5, 5.0 + 6.0 * (near - 1))
+
+    groups = {
+        True: dict(colour=COLOURS["uncapped"], marker="D",
+                   label=f"top class contains the {MODE_C} C mode"),
+        False: dict(colour=COLOURS["external"], marker="o",
+                    label=f"top class above the {MODE_C} C mode"),
+    }
+    for holds_mode, style in groups.items():
+        sel = {n: v for n, v in runs.items() if (v[1] <= MODE_C) == holds_mode}
+        xs = [v[2] for v in sel.values()]
+        ys = [v[3]["test"][0] for v in sel.values()]
+        errs = [v[3]["test"][1] for v in sel.values()]
+        ax.errorbar(xs, ys, yerr=errs, ls="none", marker=style["marker"],
+                    ms=4.6, elinewidth=0.7, capsize=1.6,
+                    color=style["colour"], label=style["label"], zorder=3)
+        for v, x, y in zip(sel.values(), xs, ys, strict=True):
+            ax.annotate(f"k={v[0]}", (x, y), textcoords="offset points",
+                        xytext=offset(x, y), fontsize=6.2,
+                        color=style["colour"])
+
+    # The gap between the groups, computed from the plotted points so the
+    # shading cannot disagree with them.
+    low = max(v[3]["test"][0] for v in runs.values() if v[1] <= MODE_C)
+    high = min(v[3]["test"][0] for v in runs.values() if v[1] > MODE_C)
+    ax.axhspan(low, high, color=MUTED, alpha=0.13, zorder=1)
+    ax.annotate(f"{high - low:.3f} pp, no run inside",
+                xy=(0.97, (low + high) / 2), xycoords=("axes fraction", "data"),
+                ha="right", va="center", fontsize=6.6, color=INK)
+    ax.set_xlabel("reachable bound at this partition (%)")
+    ax.set_ylabel("measured conditioning gain, test (%)")
+    ax.legend(loc="upper left")
+    ax.set_ylim(0, max(ax.get_ylim()[1], 0.23))
+    path = outdir / f"figure5_cut_not_count.{ext}"
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--outdir", default=str(REPO_ROOT / "paper" / "figures"))
@@ -374,8 +525,13 @@ def main() -> int:
     outdir.mkdir(parents=True, exist_ok=True)
     data = load()
     _style()
-    for fn in (figure1, figure2, figure3):
-        print(f"wrote {fn(data, outdir, args.format).relative_to(REPO_ROOT)}")
+    for fn in (figure1, figure2, figure3, figure4, figure5):
+        written = fn(data, outdir, args.format)
+        try:
+            shown = written.resolve().relative_to(REPO_ROOT)
+        except ValueError:
+            shown = written  # --outdir outside the repo
+        print(f"wrote {shown}")
     return 0
 
 

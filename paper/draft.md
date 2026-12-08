@@ -91,8 +91,11 @@ that one edge from 37 to 38 degrees C is worth +0.100 pp at 8.6 standard
 deviations, and moving it to 45 instead gives +0.103 pp, the two agreeing to
 0.2 standard deviations -- so what the cut does, not where exactly it sits, is
 what pays. Ranked by measured gain, the eight partitions of that corpus fall
-into two groups separated by 0.085 pp with nothing between them, and class
-count ranges from two to nine inside each without ordering it. The condition
+into two groups separated by 0.085 pp with nothing between them, a four-class
+partition containing the cut beating a six-class one without it by a factor of
+2.5; across those eight runs the single bit of whether a partition cuts above
+the mode ranks the gains better than the class count or the bound. The
+condition
 under which this happens is one ratio from a label table, the modal
 temperature's mass against the mass above it, which separates our three
 corpora correctly -- though only one of the three can express it, so the ratio
@@ -1666,10 +1669,19 @@ measurement would be clean on both splits.
 **On test, eight runs on this corpus separate into two groups with a 0.085 pp
 gap and nothing inside it.** Every run whose top class is free of the modal
 temperature measures +0.157% or above; every run whose top class is dominated
-by it measures +0.072% or below. Class count ranges from 2 to 9 within each
-group and does not order them. That is the cleanest statement of 5.2h's
-mechanism anywhere in this paper, and it required none of the statistics --
-it is visible in the column.
+by it measures +0.072% or below, and the four-class partition with the cut
+beats the six-class partition without it by a factor of 2.5. That is the
+cleanest statement of 5.2h's mechanism anywhere in this paper and it is
+visible in the column, which is why it is Figure 5.
+
+The honest reading of *what* the grouping shows needs one more line, because
+class count is not simply inert. Within the mode-dominated group k
+anti-orders the three runs at Spearman -1.000; within the cut-bearing group it
+orders the five at +0.872, which is 5.2h's interaction rather than a
+contradiction of it. Across all eight runs the one-bit predictor "does this
+partition cut above the mode" reaches +0.845, against +0.687 for k and +0.810
+for the bound. We report that comparison as a description of eight runs on one
+corpus, not as a test: nothing about it was fixed in advance.
 
 **On validation the two groups overlap.** `gext_k4`, whose top class is 73.3%
 one recorded temperature, measures +0.106%, above `gext_k6`'s +0.100% and
@@ -1860,12 +1872,25 @@ function, removing the modal temperature from the top class, and **we found no
 evidence that the particular value matters**; 5.2i records that this licenses
 the negative claim and not equivalence.
 
-The cleanest form of the whole result needs no statistics at all. Ranked by
+The cleanest form of the whole result needs almost no statistics. Ranked by
 measured test gain, the eight runs on this corpus split into two groups with a
 0.085 pp gap and nothing inside it: every partition whose top class is free of
-the modal temperature measures +0.157% or above, every partition whose top
-class is dominated by it measures +0.072% or below, and k ranges from 2 to 9
-*within* each group without ordering it.
+the modal temperature measures +0.157% or above, and every partition whose top
+class is dominated by it measures +0.072% or below. A four-class partition
+*with* the cut beats a six-class partition without it by a factor of 2.5.
+
+Class count is not what separates them, but we should be precise about how
+far that goes, because an earlier draft of this paragraph overstated it.
+Within the mode-dominated group k anti-orders the runs, Spearman -1.000 on
+three points. Within the cut-bearing group it does order them, +0.872 on five,
+which is section 5.2h's interaction and was never denied there: once a cut
+above the pile exists, refinement pays again. What the grouping shows is that
+the two effects are not interchangeable. Across all eight runs a single bit --
+does this partition cut above the mode -- ranks the measured gains at +0.845,
+against +0.687 for the class count and +0.810 for the bound itself. One bit
+read off a label table outranks the whole statistic on this corpus. That
+comparison is post-hoc on eight runs and we claim it descriptively, not as a
+test.
 
 That cleanliness is on test. On validation the two groups overlap, and 5.2i
 reports the disagreement at length: this corpus has now split between its two
@@ -2248,6 +2273,57 @@ corpora, and a monotonic rise to 60 degrees C on the unselected one, whose
 temperature distribution piles up at 37. Lines join measured points and
 interpolate nothing. Error bars: one standard deviation of the shuffle
 spread.
+
+
+**Figure 4** (`figure4_granularity`) -- the reachable bound against measured
+test gain at k = 2, 4, 6 and 9, one series per corpus, each point labelled
+with its class count, and a Spearman and exact p printed per corpus. Carries
+5.2e, 5.2f and 5.2g. Like Figure 1 it computes its own correlations from the
+points it plots. Each run's bound is read from the "corpus ceiling" line of
+the report it was gated against, so the figure and Gate 2 cannot disagree
+about what a run was measured against.
+
+*Caption.* Measured conditioning gain against the reachable bound across
+label granularity, on three corpora. Partitions at each k maximise the
+smallest class's share of residues, so class balance is held near its maximum
+throughout and resolution is the only quantity varying. On the two corpora
+assembled with a per-species cap and species balancing the bound ranks all
+four granularities perfectly (Spearman +1.000, exact p = 0.042, the smallest
+value attainable at n=4). On the corpus left as the databases have it the
+ranking fails (+0.200, p = 0.458): k = 2, 4 and 6 measure level while the
+bound rises 1.7x across them, and only the ninth class, the first to cut above
+the 37 degrees C pile, pays. Error bars: one standard deviation of the shuffle
+spread.
+
+*Alt text.* Scatter plot with three connected series. The two balanced corpora
+rise monotonically from left to right; the uncapped corpus stays flat across
+its first three points and then jumps at its highest bound.
+
+**Figure 5** (`figure5_cut_not_count`) -- all eight runs on the uncapped
+corpus, bound against measured test gain, split by whether the run's own top
+edge leaves the 37 degrees C mode inside the top class, each point labelled
+with its class count. Carries 5.2h, 5.2i and 6.2, and it is the figure that
+replaces three pages of argument. The grouping is each run's launch
+configuration rather than any fitted quantity, and the shaded gap is computed
+from the plotted points.
+
+*Caption.* Every label definition trained on the uncapped corpus, grouped by
+whether its top class still contains the corpus's modal growth temperature.
+The two groups do not overlap in measured gain and are separated by 0.085
+percentage points with no run inside, while they do overlap in the bound: the
+four-class partition at +0.2550% and the six-class partition at +0.2566%
+differ by 0.0016 pp in what the statistic predicts and by a factor of 2.5 in
+what the model extracts. Across these eight runs the single bit of whether a
+partition cuts above the mode ranks the gains at Spearman +0.845, against
++0.687 for the class count and +0.810 for the bound. That comparison is
+post-hoc on one corpus and is descriptive. Error bars: one standard deviation
+of the shuffle spread.
+
+*Alt text.* Scatter plot of eight points in two groups. Three points with the
+mode inside the top class sit low, between 0.06 and 0.08 percent; five with
+the mode removed sit high, between 0.15 and 0.20 percent. A shaded horizontal
+band marks the empty gap between them. The two groups span overlapping ranges
+on the horizontal bound axis.
 
 ## Citations to collect
 

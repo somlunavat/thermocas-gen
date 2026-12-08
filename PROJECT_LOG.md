@@ -2503,7 +2503,17 @@ was not the seventh class.
 **The clean form needs no statistics.** On test the eight runs on this corpus
 split into two groups with a 0.085 pp gap and nothing inside: top class free of
 the mode -> +0.157% or above; top class dominated by it -> +0.072% or below; k
-runs 2 to 9 inside each group without ordering it.
+runs 2 to 9 across the groups, and a four-class partition with the cut beats a
+six-class one without it by 2.5x.
+
+**CORRECTION made 2026-12-07 while building Figure 5.** The first write-up said
+k "does not order" the runs within either group. False: it anti-orders the
+mode-dominated three (-1.000) and orders the cut-bearing five (+0.872, which is
+5.2h's interaction). Corrected in draft 5.2i, 6.2, the abstract, the workshop
+and results/topedge_20261114/measured.md. The claim that survives is about the
+grouping: across all eight runs the one bit "does this partition cut above the
+mode" ranks gains at +0.845 against +0.687 for k and +0.810 for the bound --
+post-hoc, descriptive, and now asserted in tests/test_figures.py.
 
 **The split disagreement is now this corpus's signature and is written up, not
 buried.** 5.2g was +0.800 val / +0.200 test; 5.2i is 1.6 sigma val / 8.6 test.
@@ -2542,3 +2552,45 @@ the cut is the author's, per instruction; the three-step plan stays in its
 header.
 
 Spend: ~$6.5 this batch, ~$104 over thirty-three runs.
+
+## 2026-12-07 -- Figures 4 and 5, and a correction they forced
+
+Deadline check first: ISMB/ECCB 2027 proceedings closes **2027-01-14 23:59 AoE,
+no extension**, 9 pages inclusive of figures and references, OUP Bioinformatics
+template, structured 250-word abstract, .bib required, public code link
+required. ICML 2027 is abstract 01-14 / paper 01-22, 8 pages plus appendix.
+RECOMB 2027 closed 2026-11-04. The draft's note that "the constraint is not the
+calendar" was about ICML *workshops* and is wrong for both real venues. Body is
+21,346 words against roughly 5,000 for nine OUP pages: a 4x cut is the
+dominant remaining task, not the "length and citation style pass" the checklist
+describes.
+
+**Figure 4** (`figure4_granularity`): reachable bound vs measured test gain at
+k = 2,4,6,9, one series per corpus, rho and exact p computed from the plotted
+points. Carries 5.2e/f/g. **Figure 5** (`figure5_cut_not_count`): all eight
+uncapped-corpus runs, bound vs test gain, grouped by whether the run's own top
+edge leaves the 37 C mode in the top class. Carries 5.2h/i and 6.2. Before
+today none of the 17 runs from the six pre-registered tests appeared in any
+figure; 17_figures.py knew only the threshold sweep.
+
+Both read each run's bound from the "corpus ceiling" line of its own Gate 2
+report, so a figure cannot disagree with the gate about what a run was measured
+against. Figure 5's grouping is the launch configuration, not a fitted
+quantity, and its shaded gap is computed from the plotted points.
+
+Also fixed: `--outdir` crashed on `relative_to` for any path outside the repo,
+after writing figure 1.
+
+**CORRECTION the figure forced.** Building Figure 5 meant computing the
+within-group rank correlations, and the claim written on 11-15 -- that k "does
+not order" the runs within either group -- is false. It anti-orders the
+mode-dominated three (-1.000) and orders the cut-bearing five (+0.872, which is
+5.2h's interaction, never denied there). Corrected in draft 5.2i, 6.2, the
+abstract, the workshop, and results/topedge_20261114/measured.md, each in its
+own voice rather than silently. What survives, and is now asserted in
+tests/test_figures.py: across the eight runs the one bit "does this partition
+cut above the mode" ranks gains at +0.845, against +0.687 for k and +0.810 for
+the bound. One bit outranks the whole statistic -- post-hoc, one corpus, eight
+runs, claimed descriptively.
+
+640 tests passing. No GPU time. Next: the OUP template, the .bib, then the cut.

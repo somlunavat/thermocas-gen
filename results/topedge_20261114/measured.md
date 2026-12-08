@@ -103,7 +103,17 @@ not only in these two runs:
 +0.195%, a factor of 3.1, and the ordering is far cleaner.** Every run whose
 top class is free of the modal temperature sits at +0.157% or above on test;
 the three whose top class is mode-dominated sit at +0.072% or below -- a gap
-of 0.085 pp with nothing in it. On
+of 0.085 pp with nothing in it.
+
+A first version of this section said class count "does not order" the runs
+within either group. That is wrong and is corrected here. Within the
+mode-dominated group k anti-orders the three runs (Spearman -1.000); within
+the cut-bearing group it orders the five (+0.872), which is 5.2h's
+interaction, not a contradiction of it. The defensible statement is about the
+two groups rather than about k being inert: across all eight runs the one-bit
+predictor "does this partition cut above the mode" ranks the measured gains at
++0.845, against +0.687 for the class count and +0.810 for the bound. Eight
+runs, one corpus, nothing fixed in advance -- descriptive, not a test. On
 validation the two groups overlap: `gext_k4`, whose top class is 73.3% one
 temperature, measures +0.106% -- above `gext_k6`'s +0.100% and within two
 standard deviations of `gmod_e45`'s +0.120%.

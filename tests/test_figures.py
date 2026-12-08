@@ -160,3 +160,102 @@ class TestRendering:
         assert len(written) == 3
         for path in written:
             assert path.is_file() and path.stat().st_size > 10_000
+
+
+class TestGranularityPanel:
+    """Figure 4 carries sections 5.2e, 5.2f and 5.2g. The rank correlations it
+    prints are computed from the points it plots, so what needs protecting is
+    that those points are the ones the write-ups measured."""
+
+    def test_every_series_has_all_four_granularities(self, data):
+        for cfg, series in data["gran"].items():
+            assert sorted(series) == [2, 4, 6, 9], cfg
+
+    def test_bounds_rise_with_granularity(self, data):
+        # Mutual information cannot fall under refinement, so a series whose
+        # bound is not monotone in k means the wrong rows were read.
+        for cfg, series in data["gran"].items():
+            bounds = [series[k][0] for k in (2, 4, 6, 9)]
+            assert bounds == sorted(bounds), (cfg, bounds)
+
+    def test_the_printed_correlations_match_the_write_ups(self, data, figures):
+        expected = {
+            "primary": (1.000, 0.042),    # results/granularity_20261103
+            "external": (1.000, 0.042),   # results/granularity_20261109
+            "uncapped": (0.200, 0.458),   # results/granularity_20261110
+        }
+        for cfg, (want_rho, want_p) in expected.items():
+            series = data["gran"][cfg]
+            ks = sorted(series)
+            rho, p = figures.exact_p(
+                [series[k][0] for k in ks],
+                [series[k][1]["test"][0] for k in ks],
+            )
+            assert rho == pytest.approx(want_rho, abs=5e-4), cfg
+            assert p == pytest.approx(want_p, abs=5e-4), cfg
+
+    def test_the_primary_corpus_k9_gain_is_the_measured_one(self, data):
+        assert data["gran"]["primary"][9][1]["test"][0] == pytest.approx(0.273)
+
+
+class TestCutNotCountPanel:
+    """Figure 5 carries sections 5.2h, 5.2i and 6.2. Its grouping is each run's
+    own top edge, so the test that matters is that the two groups separate on
+    gain while overlapping on the bound -- which is the figure's whole claim."""
+
+    def test_all_eight_uncapped_runs_are_present(self, data):
+        assert len(data["uncapped_runs"]) == 8
+
+    def test_the_groups_do_not_overlap_in_measured_gain(self, data, figures):
+        runs = data["uncapped_runs"]
+        holds = [v[3]["test"][0] for v in runs.values() if v[1] <= figures.MODE_C]
+        above = [v[3]["test"][0] for v in runs.values() if v[1] > figures.MODE_C]
+        assert len(holds) == 3 and len(above) == 5
+        assert max(holds) < min(above)
+        assert min(above) - max(holds) == pytest.approx(0.085, abs=5e-4)
+
+    def test_the_groups_do_overlap_in_bound(self, data, figures):
+        # gplc_match (k=4, bound +0.2550%) against gext_k6 (k=6, +0.2566%):
+        # section 5.2h's matched-bound pair, and the reason the bound cannot
+        # be what separates the groups.
+        runs = data["uncapped_runs"]
+        holds = [v[2] for v in runs.values() if v[1] <= figures.MODE_C]
+        above = [v[2] for v in runs.values() if v[1] > figures.MODE_C]
+        assert min(above) < max(holds)
+
+    def test_the_cut_outranks_both_the_count_and_the_bound(self, data, figures):
+        """The claim figure 5 is allowed to make, and no more.
+
+        An earlier version of this test asserted that k does not order the
+        runs within either group. That is false -- it orders the cut-bearing
+        five at +0.872, which is section 5.2h's interaction -- and the draft
+        said so until 2026-12-07. What survives is a comparison of three
+        predictors over the same eight runs, which is what the figure shows.
+        """
+        runs = data["uncapped_runs"]
+        gains = [v[3]["test"][0] for v in runs.values()]
+        has_cut = [1 if v[1] > figures.MODE_C else 0 for v in runs.values()]
+        counts = [v[0] for v in runs.values()]
+        bounds = [v[2] for v in runs.values()]
+
+        rho_cut = figures.spearman(has_cut, gains)
+        rho_k = figures.spearman(counts, gains)
+        rho_bound = figures.spearman(bounds, gains)
+        assert rho_cut == pytest.approx(0.845, abs=5e-3)
+        assert rho_k == pytest.approx(0.687, abs=5e-3)
+        assert rho_bound == pytest.approx(0.810, abs=5e-3)
+        assert rho_cut > rho_bound > rho_k
+
+    def test_class_count_anti_orders_the_mode_dominated_group(self, data, figures):
+        runs = data["uncapped_runs"]
+        sel = sorted((v[0], v[3]["test"][0]) for v in runs.values()
+                     if v[1] <= figures.MODE_C)
+        assert figures.spearman([k for k, _ in sel],
+                                [g for _, g in sel]) == pytest.approx(-1.0)
+
+    def test_four_classes_with_the_cut_beat_six_without_it(self, data):
+        runs = data["uncapped_runs"]
+        with_cut = runs["gplc_match"][3]["test"][0]      # k=4, edge 38
+        without = runs["gext_k6"][3]["test"][0]          # k=6, edge 37
+        assert runs["gplc_match"][0] < runs["gext_k6"][0]
+        assert with_cut > 2.5 * without

@@ -323,8 +323,12 @@ the value 38 does not matter.
 Ranked by measured test gain, the eight partitions of this corpus fall into
 two groups separated by 0.085 pp with nothing between them: every top class
 free of the modal temperature measures +0.157% or above, every one dominated
-by it +0.072% or below, and $k$ runs from 2 to 9 inside each group without
-ordering it.
+by it +0.072% or below, and a four-class partition with the cut beats a
+six-class one without it by a factor of 2.5. Class count is not inert within
+the groups -- it anti-orders the mode-dominated three and orders the
+cut-bearing five -- but across all eight the one bit of whether a partition
+cuts above the mode ranks the gains at $+0.845$, against $+0.687$ for $k$ and
+$+0.810$ for the bound. Post-hoc on eight runs, and reported as such.
 
 That gives a diagnostic which separates our three corpora correctly -- modal
 mass against the mass above it, 0.50x and 0.31x where the bound ranked
